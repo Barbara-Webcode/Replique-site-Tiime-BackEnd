@@ -153,3 +153,67 @@ router.post("/signup", async (req, res) => {
     return res.status(500).json({ message: "Erreur serveur" });
   }
 });
+
+router.post("/login", async (req, res) => {
+  try {
+    // On récupère les données envoyées par le formulaire
+    const { email, password } = req.body;
+
+    // On vérifie que tout les champs sont présents
+
+    if (!email?.trim() || !password) {
+      return res
+        .status(400)
+        .json({ message: "L'email et le mot de passe sont obligatoires" });
+    }
+
+    //   On cherche l'utilisateur en BDD (on retire l'espace et on met en minuscules, comme à l'inscription).
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+
+    //  Si l'e-mail n'existe pas en BDD
+    if (!user) {
+      return res
+        .status(401)
+        .json({ message: "E-mail ou mot de passe incorrect" });
+    }
+
+    //  si l'utilisateur existe, alors compare le mot de passe avec bcrypt.compare
+    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+
+    //  Si le mot de passe est faux
+    if (!isPasswordValid) {
+      return res
+        .status(401)
+        .json({ message: "E-mail ou mot de passe incorrect" });
+    }
+    setTokenCookie(res, user);
+    // Tout est bon : on renvoie avec les infos publiques
+    return res.json({ user: publicUser(user) });
+  } catch (error) {
+    console.log("erreur:", error);
+    return res.status(500).json({ message: "Erreur serveur" });
+  }
+});
+
+// =====================================================================
+// ================= QUI SUIS-JE ? : GET /auth/me ======================
+// =====================================================================
+
+router.get("/me", isAuthenticated, (req, res) => {
+  return res.json({ user: publicUser(req.user) });
+});
+
+// ---------- 4. L'export ----------
+module.exports = router;
+
+// =====================================================================
+// ================= DÉCONNEXION : POST /auth/logout ===================
+// =====================================================================
+// Le JavaScript ne peut pas supprimer un cookie httpOnly (il est invisible pour lui) :
+// c'est le serveur qui demande au navigateur de l'effacer.
+router.post("/logout", (req, res) => {
+  // Les réglages doivent être les MÊMES que ceux de res.cookie, sinon le navigateur
+  // croit que c'est un autre cookie et ne l'efface pas.
+  res.clearCookie(COOKIE_NAME, cookieOptions);
+  return res.json({ message: "Déconnecté" });
+});
