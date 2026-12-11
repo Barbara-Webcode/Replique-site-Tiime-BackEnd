@@ -154,6 +154,10 @@ router.post("/signup", async (req, res) => {
   }
 });
 
+// =====================================================================
+// ========================= CONNEXION =================================
+// =====================================================================
+
 router.post("/login", async (req, res) => {
   try {
     // On récupère les données envoyées par le formulaire
@@ -203,11 +207,8 @@ router.get("/me", isAuthenticated, (req, res) => {
   return res.json({ user: publicUser(req.user) });
 });
 
-// ---------- 4. L'export ----------
-module.exports = router;
-
 // =====================================================================
-// ================= DÉCONNEXION : POST /auth/logout ===================
+// ================= DÉCONNEXION  ======================================
 // =====================================================================
 // Le JavaScript ne peut pas supprimer un cookie httpOnly (il est invisible pour lui) :
 // c'est le serveur qui demande au navigateur de l'effacer.
@@ -217,3 +218,6 @@ router.post("/logout", (req, res) => {
   res.clearCookie(COOKIE_NAME, cookieOptions);
   return res.json({ message: "Déconnecté" });
 });
+
+// ---------- 4. L'export ----------
+module.exports = router;
